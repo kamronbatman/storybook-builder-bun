@@ -34,11 +34,8 @@ You need [Bun](https://bun.com/docs/installation) 1.5.0 or newer and a React 18 
 **1. Add the packages**
 
 ```sh
-bun add -d github:kamronbatman/storybook-builder-bun storybook@11 @storybook/react@11 @storybook/addon-docs@11
+bun add -d storybook-builder-bun storybook@11 @storybook/react@11 @storybook/addon-docs@11
 ```
-
-> [!NOTE]
-> The package isn't on npm yet, so this installs it from GitHub.
 
 **2. Create `.storybook/main.ts`**
 

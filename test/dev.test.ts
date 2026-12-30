@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { copyExample, launchBrowser, storybook, storyUrl } from "./helpers.ts";
 
-let dir: string, base: string, browser: Browser, page: Page, run: ReturnType<typeof storybook>;
+let dir: string, base: string, browser: Browser, page: Page, run: ReturnType<typeof storybook>, output: Promise<string[]>;
 const originals = new Map<string, string>();
 const BUTTON = "src/components/button.tsx";
 const STORIES = "src/components/button.stories.tsx";
@@ -32,7 +32,7 @@ beforeAll(async () => {
   probe.stop(true);
   base = `http://localhost:${port}`;
   run = storybook(dir, "dev", "-p", String(port), "--ci");
-  const output = Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
+  output = Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
   const up = async () => (await fetch(`${base}/iframe.html`).catch(() => undefined))?.ok;
   for (const start = Date.now(); !(await up()); await Bun.sleep(200)) {
     if (run.exitCode !== null || Date.now() - start > 30_000) {
@@ -164,3 +164,9 @@ test("foreign hosts can't read the source", async () => {
   expect((await fetch(base + src)).status).toBe(200);
   expect((await fetch(base + src, { headers: { host: "evil.example" } })).status).toBe(403);
 });
+
+// Last, because it stops Storybook to read everything it printed.
+test("the dev server prints no file watching warnings", async () => {
+  run.kill();
+  expect((await output).join("")).not.toContain("will not be watched");
+}, 15_000);

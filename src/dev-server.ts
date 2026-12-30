@@ -43,7 +43,7 @@ export async function startDevServer(options: Options, router: any, server: any)
   const hosts: true | string[] =
     core?.allowedHosts === true ? true : [...(core?.allowedHosts ?? []), ...(options.host ? [options.host] : [])];
 
-  const child = spawn(bunExecutable(), ["--hot", "--no-clear-screen", `--config=${bunfig}`, join(import.meta.dir, "dev-child.ts")], {
+  const child = spawn(bunExecutable(), ["--no-clear-screen", `--config=${bunfig}`, join(import.meta.dir, "dev-child.ts")], {
     cwd: config.root,
     env: {
       ...process.env,
