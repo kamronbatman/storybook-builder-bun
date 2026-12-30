@@ -124,6 +124,8 @@ export default {};
 
 shadcn files that also export something like `buttonVariants` update without a page reload, but the component's state resets.
 
+If components written as arrow functions lose their state on every save, run `bun add -d react-refresh@0.19.0`. The builder's fix for them needs that package where your project can find it, and Bun's isolated installs can hide it.
+
 If your app needs different plugins there, list Storybook's own in `.storybook/main.ts`. That list replaces the one in `bunfig.toml`:
 
 ```ts
