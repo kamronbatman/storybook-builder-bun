@@ -1,0 +1,59 @@
+diff --git a/dist/api/syncChannel.js b/dist/api/syncChannel.js
+index a6c04fb011db431381d39e8182c6aecb486cde3c..cea911c1162d18b873c89269e61e5df9f04db74e 100644
+--- a/dist/api/syncChannel.js
++++ b/dist/api/syncChannel.js
+@@ -75,6 +75,7 @@ export class SyncRpcChannel {
+     readFd;
+     writeFd;
+     pipeFd;
++    bunFds;
+     callbacks = new Map();
+     callbackFailure;
+     methodBufCache = new Map();
+@@ -140,6 +141,36 @@ export class SyncRpcChannel {
+             this.writeFd = fd;
+             this.pipeFd = fd;
+         }
++        else if (process.versions.bun) {
++            // Bun has no `_handle` on child process pipes. Use two FIFOs instead,
++            // which give this side ordinary file descriptors. "r+" does not wait
++            // for the other end, so it stands in until both ends are open.
++            const { execFileSync } = process.getBuiltinModule("node:child_process");
++            const { join } = process.getBuiltinModule("node:path");
++            const dir = this.fs.mkdtempSync(join(process.getBuiltinModule("node:os").tmpdir(), "typescript-sync-"));
++            const open = [];
++            const fifo = (name, flag) => {
++                const fd = this.fs.openSync(join(dir, name), flag);
++                open.push(fd);
++                return fd;
++            };
++            try {
++                execFileSync("mkfifo", ["-m", "600", join(dir, "in"), join(dir, "out")]);
++                fifo("in", "r+");
++                fifo("out", "r+");
++                const childIn = fifo("in", "r");
++                const childOut = fifo("out", "w");
++                this.writeFd = this.fs.openSync(join(dir, "in"), "w");
++                this.readFd = this.fs.openSync(join(dir, "out"), "r");
++                this.bunFds = [this.writeFd, this.readFd];
++                this.child = spawn(exe, args, { stdio: [childIn, childOut, "inherit"] });
++            }
++            finally {
++                for (const fd of open)
++                    this.fs.closeSync(fd);
++                this.fs.rmSync(dir, { recursive: true, force: true });
++            }
++        }
+         else {
+             // POSIX: use stdio pipe file descriptors directly.
+             this.child = spawn(exe, args, {
+@@ -210,6 +241,9 @@ export class SyncRpcChannel {
+             // and no longer prevent the event loop from draining.
+             this.child.stdout?.destroy();
+             this.child.stdin?.destroy();
++            for (const fd of this.bunFds ?? [])
++                this.fs.closeSync(fd);
++            this.bunFds = undefined;
+             this.child.kill();
+             this.readFd = -1;
+             this.writeFd = -1;
