@@ -1,0 +1,29 @@
+{
+  "name": "storybook-builder-bun-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "bunx --bun storybook dev -p 6006",
+    "build-storybook": "bunx --bun storybook build",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@storybook/addon-a11y": "11",
+    "@storybook/addon-docs": "11",
+    "@storybook/react": "11",
+    "bun-plugin-tailwind": "^0.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "11",
+    "storybook-builder-bun": "workspace:*",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "typescript": "6"
+  }
+}
