@@ -23,6 +23,16 @@ export function exportOrder(source: string, loader: "ts" | "tsx" | "js" | "jsx")
 const hotStory = (path: string) =>
   `\nif (import.meta.hot) import.meta.hot.accept((m) => { if (m) window.__SB_BUN_STORY_UPDATED__?.(${js(slash(path))}, m); });\n`;
 
+/**
+ * Bun 1.5 hands `const Button = () => ...` to React Refresh without its name, and React Refresh takes a function
+ * without a name for something other than a component. Bun has registered the component by then, so ask the register.
+ */
+const REFRESH_ARROWS = `
+const byName = module.exports.isLikelyComponentType;
+module.exports.isLikelyComponentType = (type) =>
+  byName(type) || (typeof type === "function" && module.exports.getFamilyByType(type) !== undefined);
+`;
+
 export function bundlerPlugin(config: BuilderConfig): Bun.BunPlugin {
   return {
     name: "storybook-builder-bun",
@@ -46,7 +56,13 @@ export function bundlerPlugin(config: BuilderConfig): Bun.BunPlugin {
         return { path: Bun.resolveSync(path, dirname(docs)) };
       });
 
-      if (config.dev) return;
+      if (config.dev) {
+        build.onLoad({ filter: /[\\/]react-refresh[\\/]runtime\.js$/ }, async ({ path }) => ({
+          loader: "js",
+          contents: (await Bun.file(path).text()) + REFRESH_ARROWS,
+        }));
+        return;
+      }
       // Bun emits asset URLs relative to the chunk, but the browser would resolve them against iframe.html.
       build.onResolve({ filter: ASSETS }, (args) => {
         if (args.namespace === "sb-asset" || !/import|require/.test(args.kind) || args.kind === "import-rule") return;

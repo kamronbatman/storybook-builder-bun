@@ -14,7 +14,7 @@ export interface BuilderConfig {
   html: string;
   /** Import specifier -> generated file that reads the matching Storybook global. */
   externals: Record<string, string>;
-  /** Absolute paths of the plugins in the project's own `[serve.static]`. */
+  /** Absolute paths of the project's own Bun plugins. */
   userPlugins: string[];
   env: Record<string, string>;
   define: Record<string, string>;
@@ -96,8 +96,9 @@ if (import.meta.hot) {
 }
 `;
 
-/** Plugins from the bunfig.toml next to `.storybook`, or else in the working directory. */
-export async function readUserPlugins(root: string, cwd = process.cwd()) {
+/** The `plugins` framework option, or else the list in the bunfig.toml next to `.storybook` or in the working directory. */
+export async function readUserPlugins(root: string, option?: string[], cwd = process.cwd()) {
+  if (option) return option.map((plugin) => slash(Bun.resolveSync(plugin, root)));
   for (const dir of new Set([root, cwd])) {
     const text = await readFile(join(dir, "bunfig.toml"), "utf8").catch(() => undefined);
     if (text === undefined) continue;
@@ -153,6 +154,7 @@ export async function generate(options: Options, mode: "dev" | "build") {
   await put(join(dir, "annotations.js"), annotationsCode(modules, Boolean(preview)));
   await writeStories(options, dir);
 
+  const framework = await options.presets.apply<any>("framework");
   const env = previewEnv((await options.presets.apply<any>("env" as any)) ?? {}, mode === "dev");
   const viteEnv = { ...env, DEV: mode === "dev", PROD: mode !== "dev", SSR: false, BASE_URL: "./" };
   const config: BuilderConfig = {
@@ -165,7 +167,7 @@ export async function generate(options: Options, mode: "dev" | "build") {
       `<!doctype html><html><head></head><body><script type="module" src="./app.js"></script></body></html>\n`,
     ),
     externals,
-    userPlugins: await readUserPlugins(root),
+    userPlugins: await readUserPlugins(root, framework?.options?.plugins),
     env,
     define: { "import.meta.env": js(viteEnv) },
   };
