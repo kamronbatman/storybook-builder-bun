@@ -179,7 +179,7 @@ Storybook still installs esbuild, which it uses for its own interface.
 
 ### Props tables with TypeScript 7
 
-On Linux, props tables and controls are incomplete with TypeScript 7, and Storybook prints `React docgen is unavailable`. TypeScript 7 relies on a Node internal that Bun 1.5.0 doesn't have. macOS uses the same code, so expect it there too. Windows isn't affected.
+On Linux and macOS, props tables and controls are incomplete with TypeScript 7, and Storybook prints `React docgen is unavailable`. TypeScript 7 relies on a Node internal that Bun 1.5.0 doesn't have. Windows isn't affected. Bun is tracking this in [oven-sh/bun#39747](https://github.com/oven-sh/bun/issues/39747).
 
 **Simplest fix:** use TypeScript 6 in the package that contains your Storybook.
 
@@ -187,7 +187,7 @@ On Linux, props tables and controls are incomplete with TypeScript 7, and Storyb
 bun add -d typescript@6
 ```
 
-**To stay on TypeScript 7,** patch it. The patch is tested on Linux, and only for TypeScript 7.1.2. Run this in the root of your repo:
+**To stay on TypeScript 7,** patch it. The patch works only with TypeScript 7.1.2, and is tested on Linux but not on macOS. Run this in the root of your repo:
 
 ```sh
 bun add -d --exact typescript@7.1.2
@@ -205,7 +205,7 @@ Add this to the root `package.json`, then run `bun install`:
 }
 ```
 
-Commit the patch file. When you upgrade TypeScript, check whether you still need it: the patch is tied to that exact version.
+Commit the patch file. Remove it once your Bun version includes a fix for that issue. If you upgrade TypeScript before then, you'll need a new patch.
 
 ## How it works
 
