@@ -1,6 +1,6 @@
 {
   "name": "storybook-builder-bun",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Storybook builder powered by Bun's bundler and dev server. No Vite.",
   "license": "MIT",
   "repository": {
