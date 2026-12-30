@@ -81,6 +81,23 @@ test("a component edit keeps React state", async () => {
   expect(await notReloaded()).toBe(true);
 });
 
+test("an edit to a component written as an arrow function keeps React state", async () => {
+  const file = join(dir, "src/components/arrow.tsx");
+  const source = (label: string) =>
+    `import { useState } from "react";\nexport const Arrow = () => {\n  const [n, set] = useState(0);\n  return <button data-n={n} onClick={() => set(n + 1)}>${label}</button>;\n};\n`;
+  writeFileSync(file, source("before"));
+  const story = join(dir, "src/components/arrow.stories.tsx");
+  writeFileSync(story, 'import { Arrow } from "./arrow";\nexport default { component: Arrow };\nexport const One = {};\n');
+  for (let i = 0; i < 40 && !(await (await fetch(`${base}/index.json`)).text()).includes("components-arrow--one"); i++) await Bun.sleep(100);
+  await Bun.sleep(500);
+  await open("components-arrow--one");
+  for (let i = 0; i < 3; i++) await page.click("#storybook-root button");
+  writeFileSync(file, source("after"));
+  await page.getByRole("button", { name: "after" }).waitFor();
+  expect(await page.locator("#storybook-root button").getAttribute("data-n")).toBe("3");
+  expect(await notReloaded()).toBe(true);
+}, 15_000);
+
 test("a shadcn file that also exports variants updates without a reload", async () => {
   await open("components-button--primary");
   edit(BUTTON, 'data-slot="button"', 'data-slot="shadcn"');

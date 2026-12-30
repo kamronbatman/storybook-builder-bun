@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
+import { EXAMPLE } from "./helpers.ts";
 import { exportOrder } from "../src/bundler-plugin.ts";
 import { extractTags } from "../src/dev-server.ts";
-import { annotationsCode, previewEnv, storiesCode } from "../src/generate.ts";
+import { annotationsCode, previewEnv, readUserPlugins, storiesCode } from "../src/generate.ts";
 
 test("each story file gets one lazy importer, however many stories it has", () => {
   const code = storiesCode(["./src/a.stories.tsx", "./src/a.stories.tsx", "./src/b.stories.tsx"], "/app");
@@ -27,4 +28,10 @@ test("only STORYBOOK variables reach the browser", () => {
 test("tags are taken from the page Bun generates", () => {
   const page = '<html><head><link rel="stylesheet" href="/a.css"></head><body><script src="/a.js"></script><script>1</script></body></html>';
   expect(extractTags(page)).toEqual({ head: '<link rel="stylesheet" href="/a.css">', body: '<script src="/a.js"></script><script>1</script>' });
+});
+
+test("the plugins option replaces the list in bunfig.toml", async () => {
+  expect((await readUserPlugins(EXAMPLE)).join()).toContain("bun-plugin-tailwind");
+  expect(await readUserPlugins(EXAMPLE, [])).toEqual([]);
+  expect((await readUserPlugins(EXAMPLE, ["./src/lib/utils.ts"])).join()).toEndWith("/example/src/lib/utils.ts");
 });

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { copyExample, launchBrowser, storybook, storyUrl } from "./helpers.ts";
@@ -8,6 +8,13 @@ let dir: string, base: string, browser: Browser, page: Page, server: ReturnType<
 
 beforeAll(async () => {
   dir = copyExample("build");
+  // A plugin meant for the app's own server must not load when the framework lists its own.
+  writeFileSync(join(dir, "bunfig.toml"), '[serve.static]\nplugins = ["./missing-plugin.ts"]\n');
+  const main = join(dir, ".storybook/main.ts");
+  const from = 'framework: "storybook-builder-bun/react"';
+  const text = readFileSync(main, "utf8");
+  if (!text.includes(from)) throw new Error(`main.ts has no ${from}`);
+  writeFileSync(main, text.replace(from, 'framework: { name: "storybook-builder-bun/react", options: { plugins: ["bun-plugin-tailwind"] } }'));
   const run = storybook(dir, "build", "-o", "out");
   const output = (await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()])).join("");
   if ((await run.exited) !== 0) throw new Error(output);

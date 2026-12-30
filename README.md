@@ -124,7 +124,16 @@ export default {};
 
 shadcn files that also export something like `buttonVariants` update without a page reload, but the component's state resets.
 
-Other Bun plugins go in the same list and apply to both `dev` and `build`. The builder reads the `bunfig.toml` next to `.storybook`, or else the one in the folder you start Storybook from. It ignores other `[serve.static]` settings.
+If your app needs different plugins there, list Storybook's own in `.storybook/main.ts`. That list replaces the one in `bunfig.toml`:
+
+```ts
+framework: {
+  name: "storybook-builder-bun/react",
+  options: { plugins: ["bun-plugin-tailwind"] },
+},
+```
+
+Other Bun plugins go in the same list and apply to both `dev` and `build`. Paths start from the folder that holds `.storybook`. Without the option, the builder reads the `bunfig.toml` next to `.storybook`, or else the one in the folder you start Storybook from. It ignores other `[serve.static]` settings.
 
 ## Test your stories
 
