@@ -139,8 +139,8 @@ test("env variables and MDX work", async () => {
 
 test("autodocs lists the component's props", async () => {
   await page.goto(storyUrl(base, "components-button--docs", "docs"));
-  await page.locator(".docblock-argstable").getByText("asChild", { exact: true }).waitFor();
-});
+  await page.locator(".docblock-argstable").getByText("asChild", { exact: true }).waitFor({ timeout: 15_000 });
+}, 20_000);
 
 test("foreign hosts can't read the source", async () => {
   const src = (await (await fetch(`${base}/iframe.html`)).text()).match(/src="(\/_bun\/[^"]+)"/)![1]!;

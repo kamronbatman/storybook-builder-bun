@@ -177,6 +177,16 @@ Variables that start with `STORYBOOK` are available in stories, as either `proce
 
 Storybook still installs esbuild, which it uses for its own interface.
 
+### Props tables with TypeScript 7
+
+On Linux, props tables and controls are incomplete with TypeScript 7, and Storybook prints `React docgen is unavailable`. TypeScript 7 relies on a Node internal that Bun 1.5.0 doesn't have. macOS uses the same code, so expect it there too. Windows isn't affected.
+
+Until that's fixed, use TypeScript 6 in the package that contains your Storybook:
+
+```sh
+bun add -d typescript@6
+```
+
 ## How it works
 
 ```mermaid
